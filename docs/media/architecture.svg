@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 560" width="1200" height="560" role="img" aria-label="Architecture: host owns the GPU, gameplay is a hot-swappable cdylib">
+  <defs>
+    <marker id="arw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#5FA9B8"/>
+    </marker>
+    <marker id="arwWarm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#F2B27A"/>
+    </marker>
+  </defs>
+
+  <rect width="1200" height="560" fill="#06141B"/>
+  <rect x="48" y="112" width="1104" height="1" fill="#12303A"/>
+
+  <text x="48" y="62" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="30" font-weight="700" letter-spacing="2" fill="#FFD9A0">ARCHITECTURE</text>
+  <text x="48" y="90" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="13.5" fill="#7FA8B0">one process · host owns the GPU · gameplay is a hot-swappable cdylib</text>
+
+  <!-- ABI boundary -->
+  <text x="600" y="132" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="12" fill="#F2B27A">[repr(C)] POD ABI v1 · 1 MiB host-owned state · catch_unwind</text>
+  <line x1="600" y1="144" x2="600" y2="360" stroke="#F2B27A" stroke-width="2" stroke-dasharray="7 7" opacity="0.55"/>
+
+  <!-- HOST -->
+  <rect x="48" y="144" width="512" height="216" rx="16" fill="#0A2430" stroke="#2FA3A6" stroke-width="2"/>
+  <text x="76" y="178" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="19" font-weight="700" fill="#EAF7F7">HOST · efw.exe</text>
+  <text x="76" y="198" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="12" fill="#6FA3AC">orr-host · owns Vulkan, UI and audio</text>
+
+  <g font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="12.5" fill="#CFEDF0">
+    <rect x="76" y="212" width="224" height="32" rx="8" fill="#0E3440" stroke="#1E5C6A"/>
+    <text x="90" y="233">winit window + input</text>
+    <rect x="312" y="212" width="224" height="32" rx="8" fill="#0E3440" stroke="#1E5C6A"/>
+    <text x="326" y="233">Vulkan RHI + swapchain</text>
+    <rect x="76" y="252" width="224" height="32" rx="8" fill="#0E3440" stroke="#1E5C6A"/>
+    <text x="90" y="273">frame graph (7 passes)</text>
+    <rect x="312" y="252" width="224" height="32" rx="8" fill="#0E3440" stroke="#1E5C6A"/>
+    <text x="326" y="273">egui HUD + dev overlay</text>
+    <rect x="76" y="292" width="224" height="32" rx="8" fill="#0E3440" stroke="#1E5C6A"/>
+    <text x="90" y="313">cpal procedural audio</text>
+  </g>
+
+  <!-- GAMEPLAY -->
+  <rect x="640" y="144" width="512" height="216" rx="16" fill="#241A08" stroke="#F2B81E" stroke-width="2"/>
+  <text x="668" y="178" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="19" font-weight="700" fill="#FFE9B8">GAMEPLAY · efw_game.dll</text>
+  <text x="668" y="198" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="12" fill="#B08D4E">game/efw-game · #[no_mangle] extern "C"</text>
+
+  <g font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="12.5" fill="#FFEFC9">
+    <rect x="668" y="212" width="224" height="32" rx="8" fill="#3A2A0C" stroke="#6E5417"/>
+    <text x="682" y="233">submarine simulation</text>
+    <rect x="904" y="212" width="224" height="32" rx="8" fill="#3A2A0C" stroke="#6E5417"/>
+    <text x="918" y="233">chase / cockpit camera</text>
+    <rect x="668" y="252" width="224" height="32" rx="8" fill="#3A2A0C" stroke="#6E5417"/>
+    <text x="682" y="273">HUD + audio params</text>
+    <rect x="904" y="252" width="224" height="32" rx="8" fill="#3A2A0C" stroke="#6E5417"/>
+    <text x="918" y="273">session + saved state</text>
+    <rect x="668" y="292" width="460" height="32" rx="8" fill="#2E2109" stroke="#6E5417"/>
+    <text x="682" y="313" fill="#F2B27A">swapped in-process: versioned copy → LoadLibrary → create → destroy old</text>
+  </g>
+
+  <!-- host <-> game -->
+  <line x1="566" y1="244" x2="634" y2="244" stroke="#F2B27A" stroke-width="2" marker-start="url(#arwWarm)" marker-end="url(#arwWarm)"/>
+  <text x="600" y="236" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="10.5" fill="#C9A26A">input</text>
+  <text x="600" y="262" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="10.5" fill="#C9A26A">output</text>
+
+  <!-- ENGINE CRATES -->
+  <rect x="48" y="396" width="832" height="136" rx="14" fill="#0A1A22" stroke="#24525E"/>
+  <text x="72" y="424" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="13" letter-spacing="2" fill="#9FD8DE">ENGINE CRATES · PURE RUST</text>
+  <g font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="12.5" fill="#CFEDF0" text-anchor="middle">
+    <rect x="72" y="436" width="182" height="30" rx="7" fill="#10303C" stroke="#1E5C6A"/>
+    <text x="163" y="456">orr-core</text>
+    <rect x="264" y="436" width="182" height="30" rx="7" fill="#10303C" stroke="#1E5C6A"/>
+    <text x="355" y="456">orr-rhi</text>
+    <rect x="456" y="436" width="182" height="30" rx="7" fill="#10303C" stroke="#1E5C6A"/>
+    <text x="547" y="456">orr-render</text>
+    <rect x="648" y="436" width="182" height="30" rx="7" fill="#10303C" stroke="#1E5C6A"/>
+    <text x="739" y="456">orr-shader</text>
+    <rect x="72" y="476" width="182" height="30" rx="7" fill="#10303C" stroke="#1E5C6A"/>
+    <text x="163" y="496">orr-platform</text>
+    <rect x="264" y="476" width="182" height="30" rx="7" fill="#10303C" stroke="#1E5C6A"/>
+    <text x="355" y="496">orr-audio</text>
+    <rect x="456" y="476" width="182" height="30" rx="7" fill="#10303C" stroke="#1E5C6A"/>
+    <text x="547" y="496">orr-ui</text>
+    <rect x="648" y="476" width="182" height="30" rx="7" fill="#10303C" stroke="#1E5C6A"/>
+    <text x="739" y="496">orr-game-api</text>
+  </g>
+  <line x1="464" y1="396" x2="464" y2="364" stroke="#2FA3A6" stroke-width="2" opacity="0.6" marker-end="url(#arw)"/>
+
+  <!-- SUPERVISOR -->
+  <rect x="904" y="396" width="248" height="136" rx="14" fill="#101C26" stroke="#3D6A7A"/>
+  <text x="928" y="424" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="13" letter-spacing="1" fill="#9FD8DE">orr-dev</text>
+  <g font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="11.5" fill="#9FB6BC">
+    <text x="928" y="450">watches crates · game · shaders</text>
+    <text x="928" y="472">serializes cargo builds</text>
+    <text x="928" y="494">debounce 250 ms</text>
+    <text x="928" y="516">writes relaunch.request</text>
+  </g>
+  <line x1="904" y1="464" x2="884" y2="464" stroke="#3D6A7A" stroke-width="2" marker-end="url(#arw)"/>
+</svg>

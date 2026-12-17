@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 460" width="1200" height="460" role="img" aria-label="Live reload: shaders, gameplay and host rebuild paths">
+  <defs>
+    <marker id="arwA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2FA3A6"/>
+    </marker>
+    <marker id="arwB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#F2B81E"/>
+    </marker>
+    <marker id="arwC" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4E8FD0"/>
+    </marker>
+  </defs>
+
+  <rect width="1200" height="460" fill="#06141B"/>
+
+  <text x="48" y="58" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="30" font-weight="700" letter-spacing="2" fill="#FFD9A0">LIVE ENGINE</text>
+  <text x="48" y="86" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="13.5" fill="#7FA8B0">edit → rebuild → swap, without restarting the window</text>
+
+  <!-- SHADERS -->
+  <rect x="48" y="104" width="160" height="44" rx="9" fill="#0F3A42" stroke="#2FA3A6"/>
+  <text x="66" y="123" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="13" font-weight="700" letter-spacing="2" fill="#D8F4F4">SHADERS</text>
+  <text x="66" y="138" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="9.5" fill="#6FA3AC">hot swap &lt; 1 s</text>
+  <g font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="12.5" fill="#D8F4F4" text-anchor="middle">
+    <rect x="236" y="104" width="206" height="44" rx="9" fill="#0A2A30" stroke="#2FA3A6"/>
+    <text x="339" y="131">edit shaders/*.slang</text>
+    <rect x="472" y="104" width="206" height="44" rx="9" fill="#0A2A30" stroke="#2FA3A6"/>
+    <text x="575" y="131">slangc → SPIR-V</text>
+    <rect x="708" y="104" width="206" height="44" rx="9" fill="#0A2A30" stroke="#2FA3A6"/>
+    <text x="811" y="131">rebuild 7 pipelines</text>
+    <rect x="944" y="104" width="206" height="44" rx="9" fill="#0A2A30" stroke="#2FA3A6"/>
+    <text x="1047" y="131">swap only on success</text>
+  </g>
+  <g stroke="#2FA3A6" stroke-width="2">
+    <line x1="447" y1="126" x2="466" y2="126" marker-end="url(#arwA)"/>
+    <line x1="683" y1="126" x2="702" y2="126" marker-end="url(#arwA)"/>
+    <line x1="919" y1="126" x2="938" y2="126" marker-end="url(#arwA)"/>
+  </g>
+
+  <!-- GAMEPLAY -->
+  <rect x="48" y="196" width="160" height="44" rx="9" fill="#3A2A0C" stroke="#F2B81E"/>
+  <text x="66" y="215" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="13" font-weight="700" letter-spacing="2" fill="#FFEFC9">GAMEPLAY</text>
+  <text x="66" y="230" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="9.5" fill="#B08D4E">hot swap &lt; 3 s</text>
+  <g font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="12.5" fill="#FFEFC9" text-anchor="middle">
+    <rect x="236" y="196" width="206" height="44" rx="9" fill="#2E2109" stroke="#F2B81E"/>
+    <text x="339" y="223">edit game/efw-game</text>
+    <rect x="472" y="196" width="206" height="44" rx="9" fill="#2E2109" stroke="#F2B81E"/>
+    <text x="575" y="223">cargo build</text>
+    <rect x="708" y="196" width="206" height="44" rx="9" fill="#2E2109" stroke="#F2B81E"/>
+    <text x="811" y="223">versioned DLL copy</text>
+    <rect x="944" y="196" width="206" height="44" rx="9" fill="#2E2109" stroke="#F2B81E"/>
+    <text x="1047" y="223">create → destroy old</text>
+  </g>
+  <g stroke="#F2B81E" stroke-width="2">
+    <line x1="447" y1="218" x2="466" y2="218" marker-end="url(#arwB)"/>
+    <line x1="683" y1="218" x2="702" y2="218" marker-end="url(#arwB)"/>
+    <line x1="919" y1="218" x2="938" y2="218" marker-end="url(#arwB)"/>
+  </g>
+
+  <!-- HOST -->
+  <rect x="48" y="288" width="160" height="44" rx="9" fill="#16283C" stroke="#4E8FD0"/>
+  <text x="66" y="307" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="13" font-weight="700" letter-spacing="2" fill="#DCEBFF">HOST</text>
+  <text x="66" y="322" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="9.5" fill="#6E93BE">relaunch + restore</text>
+  <g font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="12.5" fill="#DCEBFF" text-anchor="middle">
+    <rect x="236" y="288" width="206" height="44" rx="9" fill="#101C2E" stroke="#4E8FD0"/>
+    <text x="339" y="315">edit crates/*.rs</text>
+    <rect x="472" y="288" width="206" height="44" rx="9" fill="#101C2E" stroke="#4E8FD0"/>
+    <text x="575" y="315">orr-dev builds</text>
+    <rect x="708" y="288" width="206" height="44" rx="9" fill="#101C2E" stroke="#4E8FD0"/>
+    <text x="811" y="315">relaunch.request</text>
+    <rect x="944" y="288" width="206" height="44" rx="9" fill="#101C2E" stroke="#4E8FD0"/>
+    <text x="1047" y="315">respawn + restore</text>
+  </g>
+  <g stroke="#4E8FD0" stroke-width="2">
+    <line x1="447" y1="310" x2="466" y2="310" marker-end="url(#arwC)"/>
+    <line x1="683" y1="310" x2="702" y2="310" marker-end="url(#arwC)"/>
+    <line x1="919" y1="310" x2="938" y2="310" marker-end="url(#arwC)"/>
+  </g>
+
+  <text x="600" y="382" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="12.5" fill="#7FA8B0">shader and gameplay edits never touch the window · host changes restore your session</text>
+
+  <rect x="48" y="404" width="1104" height="34" rx="8" fill="#0A1A22" stroke="#1B3C46"/>
+  <text x="600" y="426" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="11.5" fill="#9FD8DE">FRAME  input → gameplay cdylib → audio → egui → sky → ocean → submarine → glass → particles → post → UI → present</text>
+</svg>
