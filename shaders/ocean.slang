@@ -55,7 +55,10 @@ float4 oceanFS(OceanFSIn inp) : SV_Target {
     steep *= fade;
     float crestHeight = disp.y * fade;
 
-    float df = exp(-dist * 0.0032) * (0.30 + 0.70 * fade);
+    // Detail ripples are filtered by distance: at grazing angles unfiltered
+    // high-frequency normals turn the surface into sparkling static.
+    float detailFade = exp(-dist * 0.0065);
+    float df = detailFade * (0.30 + 0.70 * fade);
     float2 p1 = wp.xz * float2(0.52, 0.41) + float2(t * 0.24, t * 0.10);
     float2 p2 = wp.xz * float2(1.35, 1.05) + float2(-t * 0.33, t * 0.27);
     float3 n1 = vnoiseD(p1);
@@ -76,6 +79,9 @@ float4 oceanFS(OceanFSIn inp) : SV_Target {
     float2 wakeDir = subD / max(subDist, 0.001);
     float wakeRing = sin(subDist * 2.6 - t * 4.2);
     totalGrad += wakeDir * wakeRing * wake * 0.9;
+
+    // Keep slopes physical: extreme gradients make fresnel flicker at grazing angles.
+    totalGrad /= 1.0 + length(totalGrad) * 2.4;
 
     float3 N = normalize(float3(-totalGrad.x, 1.0, -totalGrad.y));
 
@@ -98,21 +104,36 @@ float4 oceanFS(OceanFSIn inp) : SV_Target {
     float3 refl = skyColor(R, sunDir);
     float3 H = normalize(sunDir + V);
     float ndh = saturate(dot(N, H));
-    float spec = pow(ndh, 260.0) * 7.0 + pow(ndh, 36.0) * 0.32;
-    float3 deepC = float3(0.005, 0.050, 0.080);
-    float3 shallowC = float3(0.032, 0.245, 0.280);
-    float3 body = lerp(deepC, shallowC, saturate(N.y * 0.32 + 0.26 + (1.0 - fade) * 0.18));
+
+    // Sun glitter: a broad sheen plus a sharp lobe that widens and dims with
+    // distance so it never aliases into speckle.
+    float far = saturate(dist / 700.0);
+    float sharp = lerp(1200.0, 120.0, far);
+    float glint = pow(ndh, sharp) * lerp(10.0, 2.2, far);
+    float sparkle = vnoise(wp.xz * 3.2 + float2(t * 0.5, -t * 0.3))
+                  * vnoise(wp.xz * 6.5 - float2(t * 0.4, t * 0.2));
+    glint *= 0.30 + 0.70 * sparkle;
+    float sheen = pow(ndh, 28.0) * 0.16;
+    float3 spec = sunLight * (glint + sheen);
+
+    // Water body: deep teal, a shallower rim near the camera, and warm
+    // subsurface scattering through backlit crests.
+    float3 deepC = float3(0.004, 0.042, 0.062);
+    float3 shallowC = float3(0.020, 0.165, 0.185);
+    float nearRim = (1.0 - fade) * 0.30;
+    float3 body = lerp(deepC, shallowC, saturate(N.y * 0.30 + 0.22 + nearRim));
     float sssFacing = pow(saturate(dot(V, -sunDir) * 0.5 + 0.5), 3.0);
     float sss = sssFacing * saturate(crestHeight * 0.8 + 0.30);
-    body += float3(0.055, 0.40, 0.33) * sss * 0.85 * saturate(frame.ocean.x);
-    float3 above = lerp(body, refl, fres) + sunLight * spec;
-    float3 foamCol = float3(0.92, 0.95, 0.92) * (0.28 + sunLight * 0.34);
-    above = lerp(above, foamCol, saturate(foam));
+    body += float3(0.050, 0.36, 0.30) * sss * 0.80 * saturate(frame.ocean.x);
+
+    float3 above = lerp(body, refl, fres) + spec;
+    float3 foamCol = float3(0.90, 0.94, 0.92) * (0.24 + sunLight * 0.30);
+    above = lerp(above, foamCol, saturate(foam) * 0.9);
 
     // Horizon haze to hide the clipmap edge.
-    float haze = 1.0 - exp(-dist * 0.000085);
-    float3 hazeCol = skyColor(normalize(float3(-V.x, 0.018, -V.z)), sunDir);
-    above = lerp(above, hazeCol, saturate(haze * 0.93));
+    float haze = 1.0 - exp(-dist * 0.00032);
+    float3 hazeCol = skyColor(normalize(float3(-V.x, 0.02, -V.z)), sunDir);
+    above = lerp(above, hazeCol, saturate(haze * 0.95));
 
     // --- undersea underside: Snell's window and total internal reflection
     float3 rayUp = normalize(wp - cam);
