@@ -15,7 +15,7 @@ use orr_audio::AudioEngine;
 use orr_core::{FrameClock, ProjectPaths};
 use orr_game_api::*;
 use orr_platform::FileWatcher;
-use orr_render::{Renderer, ShaderBlobs};
+use orr_render::{Renderer, ShaderBlobs, WaterTuning};
 use orr_rhi::Gpu;
 use orr_ui::{DevSettings, Ui, UiStatus};
 use winit::application::ApplicationHandler;
@@ -359,6 +359,17 @@ impl App {
             .run(&status, &mut self.settings, self.input.take_ui_events());
         self.last_ui_draws = ui_frame.draws.len() as u32;
 
+        let water = WaterTuning {
+            reflection: self.settings.water_reflect,
+            glitter: self.settings.water_glitter,
+            detail: self.settings.ocean_detail,
+            wake: self.settings.wake_strength,
+            turbidity: self.settings.uw_turbidity,
+            shafts: self.settings.uw_shafts,
+            caustic: 1.0,
+            swell: self.settings.ocean_swell,
+        };
+
         let (Some(gpu), Some(renderer)) = (self.gpu.as_mut(), self.renderer.as_mut()) else {
             return;
         };
@@ -374,9 +385,14 @@ impl App {
         unsafe {
             match gpu.begin_frame() {
                 Ok(Some(frame)) => {
-                    if let Err(e) =
-                        renderer.render_frame(gpu, &frame, &render_out, &ui_frame, self.sim_time)
-                    {
+                    if let Err(e) = renderer.render_frame(
+                        gpu,
+                        &frame,
+                        &render_out,
+                        &ui_frame,
+                        self.sim_time,
+                        &water,
+                    ) {
                         log::error!("render frame failed: {e:#}");
                     }
                     if let Err(e) = gpu.end_frame(frame) {

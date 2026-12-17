@@ -247,8 +247,8 @@ fn step(ctx: &mut GameCtx, st: &mut SimState, inp: &EfwFrameInput, out: &mut Efw
 
     let mut acc = thrust;
     acc.y += -9.8; // gravity
-    // A submarine trims: fully submerged it is neutrally buoyant (no bobbing up like a boat),
-    // the surface transition adds positive buoyancy, and in air gravity wins.
+                   // A submarine trims: fully submerged it is neutrally buoyant (no bobbing up like a boat),
+                   // the surface transition adds positive buoyancy, and in air gravity wins.
     acc.y += submerged * (9.8 + 6.0 * (1.0 - submerged));
     acc.y += lift_in * 20.0;
 
@@ -667,23 +667,41 @@ mod tests {
         let (st, _) = simulate(&[EFW_KEY_D], 30);
         // Spawn faces -Z (yaw = PI); right is +X. forward = (sin yaw, 0, cos yaw).
         let fx = st.sub_yaw.sin();
-        assert!(fx > 0.1, "D should turn toward +X while facing -Z, forward.x = {fx}");
+        assert!(
+            fx > 0.1,
+            "D should turn toward +X while facing -Z, forward.x = {fx}"
+        );
         // Bank right = canopy tilts toward +X = negative visual roll in this model basis.
-        assert!(st.roll_vis < -0.05, "D should bank right, roll = {}", st.roll_vis);
+        assert!(
+            st.roll_vis < -0.05,
+            "D should bank right, roll = {}",
+            st.roll_vis
+        );
     }
 
     #[test]
     fn a_key_turns_left_and_banks_left() {
         let (st, _) = simulate(&[EFW_KEY_A], 30);
         let fx = st.sub_yaw.sin();
-        assert!(fx < -0.1, "A should turn toward -X while facing -Z, forward.x = {fx}");
-        assert!(st.roll_vis > 0.05, "A should bank left, roll = {}", st.roll_vis);
+        assert!(
+            fx < -0.1,
+            "A should turn toward -X while facing -Z, forward.x = {fx}"
+        );
+        assert!(
+            st.roll_vis > 0.05,
+            "A should bank left, roll = {}",
+            st.roll_vis
+        );
     }
 
     #[test]
     fn heading_is_compass_degrees() {
         let (_, out) = simulate(&[], 1);
-        assert!(out.hud_heading.abs() < 1.0, "spawn faces north, heading = {}", out.hud_heading);
+        assert!(
+            out.hud_heading.abs() < 1.0,
+            "spawn faces north, heading = {}",
+            out.hud_heading
+        );
         let (_, out) = simulate(&[EFW_KEY_D], 90);
         // ~1.15 rad/s for 1.5 s ≈ 99°: due east-ish, definitely in the eastern quadrant.
         assert!(
@@ -697,8 +715,16 @@ mod tests {
     fn stays_submerged_when_trimmed() {
         // Neutral buoyancy: the sub must not bob up to the surface on its own.
         let (st, _) = simulate(&[], 300);
-        assert!(st.sub_pos[1] < -7.0, "sub rose out of the water, y = {}", st.sub_pos[1]);
-        assert!(st.sub_pos[1] > -10.0, "sub sank without input, y = {}", st.sub_pos[1]);
+        assert!(
+            st.sub_pos[1] < -7.0,
+            "sub rose out of the water, y = {}",
+            st.sub_pos[1]
+        );
+        assert!(
+            st.sub_pos[1] > -10.0,
+            "sub sank without input, y = {}",
+            st.sub_pos[1]
+        );
     }
 
     #[test]
@@ -706,6 +732,10 @@ mod tests {
         let mut st = SimState::fresh();
         st.sub_pos[1] = 1.5; // old "floating above the waterline" pose
         let (st, _) = simulate_from(st, &[], 240);
-        assert!(st.sub_pos[1] < 0.5, "sub should settle into the water, y = {}", st.sub_pos[1]);
+        assert!(
+            st.sub_pos[1] < 0.5,
+            "sub should settle into the water, y = {}",
+            st.sub_pos[1]
+        );
     }
 }

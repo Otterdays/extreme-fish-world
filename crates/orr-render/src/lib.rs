@@ -57,10 +57,45 @@ pub struct FrameUniforms {
     pub viewport: [f32; 4],
     pub misc: [f32; 4],
     pub arena: [f32; 4],
+    pub water: [f32; 4],
+    pub water2: [f32; 4],
+}
+
+/// Live water-shading knobs (F1 overlay); 1.0 is the default look.
+#[derive(Clone, Copy, Debug)]
+pub struct WaterTuning {
+    pub reflection: f32,
+    pub glitter: f32,
+    pub detail: f32,
+    pub wake: f32,
+    pub turbidity: f32,
+    pub shafts: f32,
+    pub caustic: f32,
+    pub swell: f32,
+}
+
+impl Default for WaterTuning {
+    fn default() -> Self {
+        Self {
+            reflection: 1.0,
+            glitter: 1.0,
+            detail: 1.0,
+            wake: 1.0,
+            turbidity: 1.0,
+            shafts: 1.0,
+            caustic: 1.0,
+            swell: 1.0,
+        }
+    }
 }
 
 impl FrameUniforms {
-    pub fn build(out: &EfwGameOutput, viewport: (u32, u32), sim_time: f32) -> Self {
+    pub fn build(
+        out: &EfwGameOutput,
+        viewport: (u32, u32),
+        sim_time: f32,
+        water: &WaterTuning,
+    ) -> Self {
         use glam::{Mat4, Vec3, Vec4};
         let w = viewport.0.max(1) as f32;
         let h = viewport.1.max(1) as f32;
@@ -154,6 +189,8 @@ impl FrameUniforms {
             viewport: [w, h, 1.0 / w, 1.0 / h],
             misc: [sim_time, uw, wl, exposure],
             arena: [ARENA_RADIUS, ARENA_TOP, ARENA_BOTTOM, 0.0],
+            water: [water.reflection, water.glitter, water.detail, water.wake],
+            water2: [water.turbidity, water.shafts, water.caustic, water.swell],
         }
     }
 }
@@ -1062,6 +1099,7 @@ impl Renderer {
         output: &EfwGameOutput,
         ui: &UiFrame,
         sim_time: f32,
+        water: &WaterTuning,
     ) -> Result<()> {
         let slot = frame.slot % SLOTS;
         // A swapchain format change means post/UI pipelines must target the new format.
@@ -1080,8 +1118,12 @@ impl Renderer {
         // it is safe to recycle transient resources and reuse this slot's buffers/uniforms.
         self.recycle_slot(gpu, slot);
 
-        let uniforms =
-            FrameUniforms::build(output, (frame.extent.width, frame.extent.height), sim_time);
+        let uniforms = FrameUniforms::build(
+            output,
+            (frame.extent.width, frame.extent.height),
+            sim_time,
+            water,
+        );
         self.slot_uniforms[slot].write(bytemuck::bytes_of(&uniforms));
 
         let copies = self.prepare_ui(gpu, slot, ui)?;

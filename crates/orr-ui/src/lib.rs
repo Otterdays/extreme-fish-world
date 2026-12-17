@@ -51,6 +51,20 @@ pub struct DevSettings {
     pub wave_scale: f32,
     /// Wind direction offset in degrees.
     pub wind_offset_deg: f32,
+    /// Overall wave height multiplier (swell).
+    pub ocean_swell: f32,
+    /// High-frequency ripple strength.
+    pub ocean_detail: f32,
+    /// Sky reflection strength.
+    pub water_reflect: f32,
+    /// Sun glitter strength.
+    pub water_glitter: f32,
+    /// Foam/ripple strength around the hull.
+    pub wake_strength: f32,
+    /// Underwater murk (1 = default).
+    pub uw_turbidity: f32,
+    /// Underwater sun shafts.
+    pub uw_shafts: f32,
     /// Master audio volume 0..1.
     pub volume: f32,
     pub muted: bool,
@@ -64,11 +78,18 @@ impl Default for DevSettings {
             paused: false,
             time_scale: 1.0,
             exposure_mul: 1.0,
-            ocean_amp: 1.0,
-            ocean_chop: 1.0,
+            ocean_amp: 1.15,
+            ocean_chop: 0.80,
             ocean_foam: 1.0,
             wave_scale: 1.0,
             wind_offset_deg: 0.0,
+            ocean_swell: 1.35,
+            ocean_detail: 0.60,
+            water_reflect: 1.15,
+            water_glitter: 1.20,
+            wake_strength: 1.60,
+            uw_turbidity: 1.0,
+            uw_shafts: 1.0,
             volume: 0.62,
             muted: false,
         }
@@ -896,14 +917,30 @@ fn dev_panel(ui: &mut egui::Ui, st: &UiStatus, settings: &mut DevSettings) {
             .text("Time scale")
             .fixed_decimals(2),
     );
+
+    ui.label(
+        RichText::new("WAVES")
+            .font(FontId::monospace(9.5))
+            .color(DIM_TEAL),
+    );
     ui.add(
         egui::Slider::new(&mut settings.ocean_amp, 0.0..=2.5)
-            .text("Wave amplitude")
+            .text("Amplitude")
+            .fixed_decimals(2),
+    );
+    ui.add(
+        egui::Slider::new(&mut settings.ocean_swell, 0.0..=2.5)
+            .text("Swell")
             .fixed_decimals(2),
     );
     ui.add(
         egui::Slider::new(&mut settings.ocean_chop, 0.0..=2.0)
             .text("Choppiness")
+            .fixed_decimals(2),
+    );
+    ui.add(
+        egui::Slider::new(&mut settings.ocean_detail, 0.0..=2.0)
+            .text("Ripple detail")
             .fixed_decimals(2),
     );
     ui.add(
@@ -921,12 +958,70 @@ fn dev_panel(ui: &mut egui::Ui, st: &UiStatus, settings: &mut DevSettings) {
             .text("Wind offset (deg)")
             .fixed_decimals(0),
     );
+
+    ui.label(
+        RichText::new("SURFACE")
+            .font(FontId::monospace(9.5))
+            .color(DIM_TEAL),
+    );
+    ui.add(
+        egui::Slider::new(&mut settings.water_reflect, 0.0..=2.0)
+            .text("Reflection")
+            .fixed_decimals(2),
+    );
+    ui.add(
+        egui::Slider::new(&mut settings.water_glitter, 0.0..=2.5)
+            .text("Sun glitter")
+            .fixed_decimals(2),
+    );
+    ui.add(
+        egui::Slider::new(&mut settings.wake_strength, 0.0..=3.0)
+            .text("Hull wake")
+            .fixed_decimals(2),
+    );
+
+    ui.label(
+        RichText::new("UNDERWATER")
+            .font(FontId::monospace(9.5))
+            .color(DIM_TEAL),
+    );
+    ui.add(
+        egui::Slider::new(&mut settings.uw_turbidity, 0.2..=2.0)
+            .text("Turbidity")
+            .fixed_decimals(2),
+    );
+    ui.add(
+        egui::Slider::new(&mut settings.uw_shafts, 0.0..=2.5)
+            .text("Light shafts")
+            .fixed_decimals(2),
+    );
+
     ui.add(
         egui::Slider::new(&mut settings.volume, 0.0..=1.0)
             .text("Volume")
             .fixed_decimals(2),
     );
 
+    ui.horizontal(|ui| {
+        if ui.button("Calm").clicked() {
+            settings.ocean_amp = 0.85;
+            settings.ocean_chop = 0.45;
+            settings.ocean_swell = 1.70;
+            settings.ocean_detail = 0.35;
+        }
+        if ui.button("Golden").clicked() {
+            settings.ocean_amp = 1.15;
+            settings.ocean_chop = 0.80;
+            settings.ocean_swell = 1.35;
+            settings.ocean_detail = 0.60;
+        }
+        if ui.button("Storm").clicked() {
+            settings.ocean_amp = 1.70;
+            settings.ocean_chop = 1.70;
+            settings.ocean_swell = 1.15;
+            settings.ocean_detail = 1.50;
+        }
+    });
     ui.horizontal(|ui| {
         ui.checkbox(&mut settings.paused, "Pause");
         ui.checkbox(&mut settings.muted, "Mute");

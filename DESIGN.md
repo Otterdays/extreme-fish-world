@@ -256,6 +256,8 @@ Passes are declared with explicit read/write resource sets; the graph inserts ba
 
 **Waterline:** a screen-space test against `y = 0` drives the underwater post stack. Camera near the surface gets an animated meniscus band and refraction wobble.
 
+**Live tuning:** the F1 overlay drives amplitude, swell, choppiness, ripple detail, foam, wave scale, wind, reflection, sun glitter, hull wake, underwater turbidity and sun shafts (`FrameData.water` / `water2`), so the ocean can be dialed in while the game runs.
+
 **Arena boundary:** the glass wall (§4.8). Beyond it the ocean continues to the horizon — no island, ever.
 
 ### 4.7 Sky & atmosphere

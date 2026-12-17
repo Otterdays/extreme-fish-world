@@ -17,6 +17,8 @@ struct FrameData {
     float4 viewport;     // xy = size px, zw = 1/size
     float4 misc;         // x = sim time, y = underwater blend, z = waterline, w = exposure
     float4 arena;        // x = radius m, y = top y, z = bottom y
+    float4 water;        // x = reflection, y = sun glitter, z = ripple detail, w = wake
+    float4 water2;       // x = turbidity, y = light shafts, z = caustics, w = swell
 };
 
 [[vk::binding(0, 0)]] ConstantBuffer<FrameData> frame;
