@@ -188,28 +188,8 @@ impl App {
     }
 
     fn init(&mut self, event_loop: &ActiveEventLoop) -> Result<()> {
-        let attrs = Window::default_attributes()
-            .with_title("EXTREME FISH WORLD")
-            .with_inner_size(PhysicalSize::new(1600u32, 900u32))
-            .with_min_inner_size(PhysicalSize::new(960u32, 540u32));
-        let window = event_loop.create_window(attrs).context("create window")?;
-        self.scale_factor = window.scale_factor();
-        let size = window.inner_size();
-        let (w, h) = (size.width.max(1), size.height.max(1));
-
-        let mut gpu = Gpu::new(&window, w, h).context("Vulkan init")?;
-        let caps = &gpu.caps;
-        self.renderer_desc = format!(
-            "{} | Vulkan {}.{}.{} | {} MB | tier {}",
-            caps.device_name,
-            ash::vk::api_version_major(caps.api_version),
-            ash::vk::api_version_minor(caps.api_version),
-            ash::vk::api_version_patch(caps.api_version),
-            caps.vram_mb,
-            caps.tier
-        );
-        log::info!("{}", self.renderer_desc);
-
+        // Compile shaders before the window exists: Slang takes a moment, and a blank
+        // white window during compilation is not a good first impression.
         let report = orr_shader::compile_all(&self.paths.root);
         let errors = report.errors();
         self.shader_ok = errors.is_empty();
@@ -226,8 +206,39 @@ impl App {
                 .unwrap_or_else(|| "shader compilation failed".into())
         };
         let blobs = ShaderBlobs::from_report(&report).context("shader blobs")?;
+
+        let attrs = Window::default_attributes()
+            .with_title("EXTREME FISH WORLD")
+            .with_inner_size(PhysicalSize::new(1600u32, 900u32))
+            .with_min_inner_size(PhysicalSize::new(960u32, 540u32))
+            .with_window_icon(window_icon())
+            .with_visible(false);
+        let window = event_loop.create_window(attrs).context("create window")?;
+        self.scale_factor = window.scale_factor();
+        let size = window.inner_size();
+        let (w, h) = (size.width.max(1), size.height.max(1));
+
+        let mut gpu = Gpu::new(&window, w, h).context("Vulkan init")?;
+        let caps = &gpu.caps;
+        let vram = if caps.vram_mb > 0 {
+            format!(" | {} MB", caps.vram_mb)
+        } else {
+            String::new()
+        };
+        self.renderer_desc = format!(
+            "{} | Vulkan {}.{}.{}{} | tier {}",
+            caps.device_name,
+            ash::vk::api_version_major(caps.api_version),
+            ash::vk::api_version_minor(caps.api_version),
+            ash::vk::api_version_patch(caps.api_version),
+            vram,
+            caps.tier
+        );
+        log::info!("{}", self.renderer_desc);
+
         let extent = gpu.swapchain_extent;
         let renderer = Renderer::new(&mut gpu, &blobs, extent).context("renderer init")?;
+        window.set_visible(true);
 
         self.window = Some(window);
         self.gpu = Some(gpu);
@@ -727,6 +738,62 @@ fn apply_overrides(out: &mut EfwGameOutput, s: &DevSettings) {
     out.ocean.foam *= s.ocean_foam;
     out.ocean.wave_scale *= s.wave_scale;
     out.ocean.wind_angle += s.wind_offset_deg.to_radians();
+}
+
+/// Tiny procedural window/taskbar icon: golden submarine over a deep-sea disc.
+fn window_icon() -> Option<winit::window::Icon> {
+    const N: u32 = 64;
+    let mut rgba = vec![0u8; (N * N * 4) as usize];
+    for y in 0..N {
+        for x in 0..N {
+            let fx = (x as f32 + 0.5) / N as f32;
+            let fy = (y as f32 + 0.5) / N as f32;
+            let dx = fx - 0.5;
+            let dy = fy - 0.5;
+            let r = (dx * dx + dy * dy).sqrt();
+            if r > 0.48 {
+                continue; // rounded transparent corners
+            }
+            // Deep-sea disc, lighter towards the bottom.
+            let t = fy.clamp(0.0, 1.0);
+            let mut c = [
+                (8.0 + 14.0 * t) as u8,
+                (30.0 + 44.0 * t) as u8,
+                (42.0 + 46.0 * t) as u8,
+                255,
+            ];
+            if (fy - 0.34).abs() < 0.012 {
+                c = [47, 163, 166, 255]; // waterline
+            }
+            // Hull: yellow ellipse.
+            let ex = (fx - 0.47) / 0.30;
+            let ey = (fy - 0.55) / 0.13;
+            if ex * ex + ey * ey <= 1.0 {
+                let shade = 1.0 - 0.22 * ey.max(0.0);
+                c = [
+                    (244.0 * shade) as u8,
+                    (192.0 * shade) as u8,
+                    (34.0 * shade) as u8,
+                    255,
+                ];
+                // Cockpit dome.
+                let dx2 = (fx - 0.47) / 0.10;
+                let dy2 = (fy - 0.44) / 0.08;
+                if dx2 * dx2 + dy2 * dy2 <= 1.0 {
+                    c = [126, 224, 255, 255];
+                }
+            }
+            // Tail fin.
+            let fx2 = (fx - 0.76) / 0.055;
+            let fy2 = (fy - 0.55) / 0.16;
+            if fx2 * fx2 + fy2 * fy2 <= 1.0 {
+                c = [244, 192, 34, 255];
+            }
+            let i = ((y * N + x) * 4) as usize;
+            rgba[i..i + 4].copy_from_slice(&c);
+        }
+    }
+    winit::window::Icon::from_rgba(rgba, N, N).ok()
 }
 
 fn main() -> Result<()> {
