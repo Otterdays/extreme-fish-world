@@ -20,7 +20,7 @@ const ARENA_BOTTOM: f32 = -120.0;
 const SUB_RADIUS: f32 = 2.2;
 const SUB_HEIGHT: f32 = 3.6;
 
-const START_POS: [f32; 3] = [0.0, 1.9, 55.0];
+const START_POS: [f32; 3] = [0.0, -8.0, 55.0];
 const START_YAW: f32 = std::f32::consts::PI;
 const START_CAM_PITCH: f32 = -0.14;
 const START_CAM_DIST: f32 = 22.0;
@@ -247,7 +247,9 @@ fn step(ctx: &mut GameCtx, st: &mut SimState, inp: &EfwFrameInput, out: &mut Efw
 
     let mut acc = thrust;
     acc.y += -9.8; // gravity
-    acc.y += submerged * 15.8; // hydrostatic buoyancy (equilibrium ≈ y 1.5)
+    // A submarine trims: fully submerged it is neutrally buoyant (no bobbing up like a boat),
+    // the surface transition adds positive buoyancy, and in air gravity wins.
+    acc.y += submerged * (9.8 + 6.0 * (1.0 - submerged));
     acc.y += lift_in * 20.0;
 
     vel += acc * dt;
@@ -622,7 +624,7 @@ mod tests {
     extern "C" fn test_audio(_: *mut c_void, _: u32, _: f32) {}
 
     /// Drive the simulation deterministically for `frames` with a held key set.
-    fn simulate(keys: &[u32], frames: usize) -> (SimState, EfwGameOutput) {
+    fn simulate_from(mut st: SimState, keys: &[u32], frames: usize) -> (SimState, EfwGameOutput) {
         let api = EfwGameApi {
             abi_version: EFW_ABI_VERSION,
             struct_size: std::mem::size_of::<EfwGameApi>() as u32,
@@ -636,7 +638,6 @@ mod tests {
             state: state.as_mut_ptr() as *mut u8,
             state_len: EFW_STATE_BYTES,
         };
-        let mut st = SimState::fresh();
         let mut out = EfwGameOutput::default();
         for _ in 0..frames {
             let mut inp = EfwFrameInput::default();
@@ -647,6 +648,10 @@ mod tests {
             step(&mut ctx, &mut st, &inp, &mut out);
         }
         (st, out)
+    }
+
+    fn simulate(keys: &[u32], frames: usize) -> (SimState, EfwGameOutput) {
+        simulate_from(SimState::fresh(), keys, frames)
     }
 
     #[test]
@@ -678,5 +683,21 @@ mod tests {
             "a right turn should raise the compass heading toward east, got {}",
             out.hud_heading
         );
+    }
+
+    #[test]
+    fn stays_submerged_when_trimmed() {
+        // Neutral buoyancy: the sub must not bob up to the surface on its own.
+        let (st, _) = simulate(&[], 300);
+        assert!(st.sub_pos[1] < -7.0, "sub rose out of the water, y = {}", st.sub_pos[1]);
+        assert!(st.sub_pos[1] > -10.0, "sub sank without input, y = {}", st.sub_pos[1]);
+    }
+
+    #[test]
+    fn surface_start_sinks_back_into_water() {
+        let mut st = SimState::fresh();
+        st.sub_pos[1] = 1.5; // old "floating above the waterline" pose
+        let (st, _) = simulate_from(st, &[], 240);
+        assert!(st.sub_pos[1] < 0.5, "sub should settle into the water, y = {}", st.sub_pos[1]);
     }
 }
