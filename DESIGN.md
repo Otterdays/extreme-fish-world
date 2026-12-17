@@ -106,20 +106,14 @@ These were explicitly chosen by the project owner. Do not revisit without a Deci
 ```
 
 ```
-EXTREME-FISH-WORLD/
-├─ Cargo.toml                 # workspace
+EXTREME-FISH-WORLD/                    # game repo (this one)
+├─ Cargo.toml                 # workspace: host, supervisor, gameplay
 ├─ DESIGN.md                  # this file (canonical)
+├─ README.md                  # pitch + 3 SVG diagrams
 ├─ launch.bat                 # dev launch: build + hot-reload supervisor
+├─ .cargo/config.toml         # LOCAL ONLY (gitignored): path-overrides the engine checkout
 ├─ dist/                      # EFW.exe, efw_game.dll, shaders/ (shipping)
 ├─ crates/
-│  ├─ orr-core/               # math, time, jobs, RNG, handles, logging
-│  ├─ orr-rhi/                # Vulkan backend + RHI abstraction
-│  ├─ orr-render/             # render graph, passes, GPU scene
-│  ├─ orr-platform/           # window, input, file watcher
-│  ├─ orr-audio/              # cpal device + DSP graph
-│  ├─ orr-shader/             # Slang compile + hot reload
-│  ├─ orr-ui/                 # egui dev overlay + SDF/MSDF UI
-│  ├─ orr-game-api/           # #[repr(C)] ABI, shared POD structs
 │  ├─ orr-dev/                # dev supervisor binary
 │  └─ orr-host/               # main host binary (EFW.exe)
 ├─ game/
@@ -131,11 +125,20 @@ EXTREME-FISH-WORLD/
 │  ├─ glass.slang
 │  ├─ submarine.slang
 │  ├─ particles.slang
-│  └─ post.slang
+│  ├─ post.slang
+│  └─ ui.slang
 ├─ assets/                    # generated/cooked; empty in v1
 ├─ tools/slang/               # pinned Slang toolchain
-└─ docs/adr/                  # one ADR per irreversible decision
+└─ docs/
+   ├─ adr/                    # one ADR per irreversible decision
+   └─ media/                  # README SVGs
 ```
+
+The engine itself lives in its own public repository,
+[`Otterdays/otters-rusty-engine`](https://github.com/Otterdays/otters-rusty-engine):
+`orr-core`, `orr-game-api`, `orr-shader`, `orr-platform`, `orr-rhi`, `orr-render`,
+`orr-audio` and `orr-ui`. The game consumes them as git dependencies; a local,
+gitignored `.cargo/config.toml` patches them to a sibling checkout for instant edits.
 
 ### 4.2 Host ↔ game boundary (the contract)
 

@@ -1,14 +1,6 @@
 [workspace]
 resolver = "2"
 members = [
-    "crates/orr-core",
-    "crates/orr-game-api",
-    "crates/orr-shader",
-    "crates/orr-platform",
-    "crates/orr-rhi",
-    "crates/orr-render",
-    "crates/orr-audio",
-    "crates/orr-ui",
     "crates/orr-host",
     "crates/orr-dev",
     "game/efw-game",
@@ -20,14 +12,16 @@ edition = "2021"
 license = "MIT OR Apache-2.0"
 
 [workspace.dependencies]
-orr-core = { path = "crates/orr-core" }
-orr-game-api = { path = "crates/orr-game-api" }
-orr-shader = { path = "crates/orr-shader" }
-orr-platform = { path = "crates/orr-platform" }
-orr-rhi = { path = "crates/orr-rhi" }
-orr-render = { path = "crates/orr-render" }
-orr-audio = { path = "crates/orr-audio" }
-orr-ui = { path = "crates/orr-ui" }
+# OttersRustyEngine lives in its own repo; a local .cargo/config.toml path-overrides
+# these to ../otters-rusty-engine for instant edit loops (see README / AGENTS).
+orr-core = { git = "https://github.com/Otterdays/otters-rusty-engine" }
+orr-game-api = { git = "https://github.com/Otterdays/otters-rusty-engine" }
+orr-shader = { git = "https://github.com/Otterdays/otters-rusty-engine" }
+orr-platform = { git = "https://github.com/Otterdays/otters-rusty-engine" }
+orr-rhi = { git = "https://github.com/Otterdays/otters-rusty-engine" }
+orr-render = { git = "https://github.com/Otterdays/otters-rusty-engine" }
+orr-audio = { git = "https://github.com/Otterdays/otters-rusty-engine" }
+orr-ui = { git = "https://github.com/Otterdays/otters-rusty-engine" }
 
 ash = "0.38"
 gpu-allocator = { version = "0.28", default-features = false, features = ["vulkan", "std"] }

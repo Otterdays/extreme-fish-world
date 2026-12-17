@@ -14,7 +14,8 @@ crystal-clear walls and the bioluminescent hush below the waterline.
 It runs on **OttersRustyEngine** (`orr`) — a from-scratch engine: raw Vulkan 1.3/1.4
 through `ash` + `gpu-allocator` behind a small custom RHI, Slang shaders compiled to
 SPIR-V, procedural everything (no binary assets), and gameplay living in a
-hot-swappable cdylib behind a `#[repr(C)]` POD ABI.
+hot-swappable cdylib behind a `#[repr(C)]` POD ABI. The engine has its own home:
+[Otterdays/otters-rusty-engine](https://github.com/Otterdays/otters-rusty-engine).
 
 ## Quick start
 
