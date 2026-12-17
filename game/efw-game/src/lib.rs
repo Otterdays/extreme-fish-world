@@ -231,7 +231,9 @@ fn step(ctx: &mut GameCtx, st: &mut SimState, inp: &EfwFrameInput, out: &mut Efw
     let mut pos = Vec3::from_array(st.sub_pos);
     let mut vel = Vec3::from_array(st.vel);
 
-    st.sub_yaw += steer_in * (1.15 + 0.22 * st.boost) * dt;
+    // forward = (sin yaw, 0, cos yaw): increasing yaw swings the nose to the pilot's LEFT,
+    // so a positive steer input (D / Right) must decrease yaw.
+    st.sub_yaw -= steer_in * (1.15 + 0.22 * st.boost) * dt;
     st.sub_yaw = wrap_pi(st.sub_yaw);
 
     let (sy, cy) = st.sub_yaw.sin_cos();
@@ -299,7 +301,9 @@ fn step(ctx: &mut GameCtx, st: &mut SimState, inp: &EfwFrameInput, out: &mut Efw
 
     // Visual attitude: nose follows vertical velocity, banking into turns.
     let target_pitch = ((vel.y * 0.032 + st.throttle * 0.035) as f32).clamp(-0.42, 0.42);
-    let target_roll = steer_in * (0.30 + 0.12 * st.boost) + 0.02 * st.boost;
+    // Bank into the turn. The model basis is (Ry·X, Y, Ry·Z) and Ry·X is the pilot's LEFT,
+    // so tilting the up vector toward the turn's inside needs a negative roll for a right turn.
+    let target_roll = -steer_in * (0.30 + 0.12 * st.boost) + 0.02 * st.boost;
     st.pitch_vis = damp(st.pitch_vis, target_pitch, 3.6, dt);
     st.roll_vis = damp(st.roll_vis, target_roll, 4.0, dt);
 
@@ -437,11 +441,10 @@ fn step(ctx: &mut GameCtx, st: &mut SimState, inp: &EfwFrameInput, out: &mut Efw
         sonar_pulse: st.sonar_pulse,
     };
     let heading = {
-        let mut deg = (st.sub_yaw - std::f32::consts::PI).to_degrees() % 360.0;
-        if deg < 0.0 {
-            deg += 360.0;
-        }
-        deg
+        // Compass degrees: north = -Z, east = +X. forward = (sin yaw, 0, cos yaw) gives
+        // heading = atan2(east, north) = atan2(sin yaw, -cos yaw) = PI - yaw.
+        let deg = (std::f32::consts::PI - st.sub_yaw).to_degrees();
+        deg.rem_euclid(360.0)
     };
     out.session = EfwSession {
         sub_pos: pos.to_array(),
@@ -609,4 +612,71 @@ pub unsafe extern "C" fn efw_game_destroy(ctx: *mut c_void) {
         let g = Box::from_raw(ctx as *mut GameCtx);
         g.log(2, "efw-game instance destroyed");
     }));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    extern "C" fn test_log(_: *mut c_void, _: u32, _: *const u8, _: usize) {}
+    extern "C" fn test_audio(_: *mut c_void, _: u32, _: f32) {}
+
+    /// Drive the simulation deterministically for `frames` with a held key set.
+    fn simulate(keys: &[u32], frames: usize) -> (SimState, EfwGameOutput) {
+        let api = EfwGameApi {
+            abi_version: EFW_ABI_VERSION,
+            struct_size: std::mem::size_of::<EfwGameApi>() as u32,
+            host: std::ptr::null_mut(),
+            log: test_log,
+            emit_audio: test_audio,
+        };
+        let mut state = vec![0u64; EFW_STATE_BYTES / 8];
+        let mut ctx = GameCtx {
+            api,
+            state: state.as_mut_ptr() as *mut u8,
+            state_len: EFW_STATE_BYTES,
+        };
+        let mut st = SimState::fresh();
+        let mut out = EfwGameOutput::default();
+        for _ in 0..frames {
+            let mut inp = EfwFrameInput::default();
+            inp.dt = 1.0 / 60.0;
+            for &k in keys {
+                key_set(&mut inp.keys, k, true);
+            }
+            step(&mut ctx, &mut st, &inp, &mut out);
+        }
+        (st, out)
+    }
+
+    #[test]
+    fn d_key_turns_right_and_banks_right() {
+        let (st, _) = simulate(&[EFW_KEY_D], 30);
+        // Spawn faces -Z (yaw = PI); right is +X. forward = (sin yaw, 0, cos yaw).
+        let fx = st.sub_yaw.sin();
+        assert!(fx > 0.1, "D should turn toward +X while facing -Z, forward.x = {fx}");
+        // Bank right = canopy tilts toward +X = negative visual roll in this model basis.
+        assert!(st.roll_vis < -0.05, "D should bank right, roll = {}", st.roll_vis);
+    }
+
+    #[test]
+    fn a_key_turns_left_and_banks_left() {
+        let (st, _) = simulate(&[EFW_KEY_A], 30);
+        let fx = st.sub_yaw.sin();
+        assert!(fx < -0.1, "A should turn toward -X while facing -Z, forward.x = {fx}");
+        assert!(st.roll_vis > 0.05, "A should bank left, roll = {}", st.roll_vis);
+    }
+
+    #[test]
+    fn heading_is_compass_degrees() {
+        let (_, out) = simulate(&[], 1);
+        assert!(out.hud_heading.abs() < 1.0, "spawn faces north, heading = {}", out.hud_heading);
+        let (_, out) = simulate(&[EFW_KEY_D], 90);
+        // ~1.15 rad/s for 1.5 s ≈ 99°: due east-ish, definitely in the eastern quadrant.
+        assert!(
+            out.hud_heading > 60.0 && out.hud_heading < 150.0,
+            "a right turn should raise the compass heading toward east, got {}",
+            out.hud_heading
+        );
+    }
 }
