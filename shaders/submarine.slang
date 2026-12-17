@@ -60,6 +60,12 @@ float4 subFS(SubFSIn inp) : SV_Target {
     float emis = inp.mat.z;
     float uw = saturate(frame.misc.y);
 
+    // Waterline interaction: the hull is wet below the surface and carries a foam band
+    // where it pierces y = 0 (only visible when surfacing).
+    float relY = inp.worldPos.y;
+    float wet = smoothstep(0.5, -0.2, relY);
+    albedo *= lerp(1.0, 0.86, wet);
+
     float ndl = saturate(dot(N, sunDir));
     float ndv = saturate(dot(N, V));
 
@@ -81,6 +87,13 @@ float4 subFS(SubFSIn inp) : SV_Target {
     float3 col = albedo * (ambient + sunLight * ndl) * (1.0 - metal * 0.55);
     col += specCol * sunLight * sp;
     col += skyColor(envR, sunDir) * fres * (1.0 - rough * 0.72) * 0.85;
+
+    // Foam collar where the hull cuts the surface.
+    float band = exp(-relY * relY * 22.0);
+    float wf = vnoise(inp.worldPos.xz * 4.5 + float2(frame.misc.x * 0.55, -frame.misc.x * 0.4));
+    float wf2 = vnoise(inp.worldPos.xz * 11.0 - float2(frame.misc.x * 0.9, frame.misc.x * 0.3));
+    float foamBand = band * saturate(wf * 1.15 + wf2 * 0.35 - 0.28);
+    col = lerp(col, float3(0.80, 0.90, 0.90) * (0.45 + sunLight * 0.25), foamBand * 0.85);
 
     // Headlight cone from the bow.
     float3 hlPos = mul(frame.subModel, float4(0.0, -0.25, 3.15, 1.0)).xyz;

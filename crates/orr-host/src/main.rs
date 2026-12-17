@@ -337,9 +337,11 @@ impl App {
         } else {
             self.output = fallback_output(self.sim_time);
         }
-        let audio_events = self.game.take_audio_events();
-        if !audio_events.is_empty() {
-            log::debug!("game audio events: {audio_events:?}");
+        for (event, value) in self.game.take_audio_events() {
+            match event {
+                2 => self.audio.splash(),
+                other => log::debug!("game audio event {other} ({value})"),
+            }
         }
 
         let mut render_out = self.output;

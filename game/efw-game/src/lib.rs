@@ -267,6 +267,7 @@ fn step(ctx: &mut GameCtx, st: &mut SimState, inp: &EfwFrameInput, out: &mut Efw
     }
     vel.y = vel.y.clamp(-15.0, 12.5 + 4.0 * st.boost);
 
+    let prev_y = pos.y;
     pos += vel * dt;
 
     // ---- arena bounds -----------------------------------------------------
@@ -295,6 +296,13 @@ fn step(ctx: &mut GameCtx, st: &mut SimState, inp: &EfwFrameInput, out: &mut Efw
         if vel.y < 0.0 {
             vel.y = 0.0;
         }
+    }
+
+    // Waterline crossing: splash feedback to the audio host (event 2, +1 in / -1 out).
+    let was_above = prev_y > 0.0;
+    let is_above = pos.y > 0.0;
+    if was_above != is_above {
+        ctx.emit_audio(2, if is_above { -1.0 } else { 1.0 });
     }
 
     let speed = vel.length();

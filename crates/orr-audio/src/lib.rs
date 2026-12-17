@@ -511,6 +511,13 @@ impl AudioEngine {
         }
     }
 
+    /// Short splash/foam burst (waterline crossings, prop cavitation).
+    pub fn splash(&mut self) {
+        if let Some(p) = self.producer.as_mut() {
+            let _ = p.push(AudioCmd::Splash);
+        }
+    }
+
     pub fn set_muted(&mut self, muted: bool) {
         self.muted = muted;
         self.shared.muted.store(muted, Ordering::Relaxed);

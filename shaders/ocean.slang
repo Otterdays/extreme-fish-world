@@ -65,6 +65,18 @@ float4 oceanFS(OceanFSIn inp) : SV_Target {
                   + n2.yz * float2(1.35, 1.05) * 0.55
                   + n3.yz * 2.3 * 0.25) * df;
     float2 totalGrad = grad * (1.0 + chop * 0.35) + dgrad * (0.55 + 0.45 * frame.ocean2.y);
+
+    // --- submarine wake: the hull disturbs the surface when it is close to it
+    float3 subC = mul(frame.subModel, float4(0.0, 0.0, 0.0, 1.0)).xyz;
+    float2 subD = wp.xz - subC.xz;
+    float subDist = length(subD);
+    float nearSurf = saturate(1.0 - abs(subC.y) / 4.0);
+    float wake = nearSurf * exp(-subDist * subDist * 0.045)
+               * (0.35 + 0.65 * saturate(frame.subParams.z / 12.0));
+    float2 wakeDir = subD / max(subDist, 0.001);
+    float wakeRing = sin(subDist * 2.6 - t * 4.2);
+    totalGrad += wakeDir * wakeRing * wake * 0.9;
+
     float3 N = normalize(float3(-totalGrad.x, 1.0, -totalGrad.y));
 
     // --- foam along folding crests
@@ -74,6 +86,9 @@ float4 oceanFS(OceanFSIn inp) : SV_Target {
     float crest = saturate(steepN + crestHeight * 0.22 - 0.22);
     float foam = smoothstep(0.56, 0.96, crest + (foamTex - 0.5) * 0.58 + (foamFine - 0.5) * 0.28);
     foam *= saturate(frame.ocean.z) * (0.35 + 0.65 * fade);
+    float wakeFoam = wake
+        * saturate(0.30 + 0.70 * vnoise(wp.xz * 2.6 + float2(t * 0.5, t * 0.4)) + wakeRing * 0.25);
+    foam = saturate(foam + wakeFoam * 0.85);
 
     // --- above-water shading
     float ndv = saturate(dot(N, V));
