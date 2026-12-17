@@ -1,0 +1,12 @@
+[package]
+name = "efw-game"
+version.workspace = true
+edition.workspace = true
+
+[lib]
+name = "efw_game"
+crate-type = ["cdylib"]
+
+[dependencies]
+orr-game-api.workspace = true
+glam.workspace = true

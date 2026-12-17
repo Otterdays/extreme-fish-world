@@ -1,0 +1,28 @@
+[package]
+name = "orr-host"
+version.workspace = true
+edition.workspace = true
+
+[[bin]]
+name = "efw"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+log.workspace = true
+env_logger.workspace = true
+winit.workspace = true
+raw-window-handle.workspace = true
+ash.workspace = true
+glam.workspace = true
+bytemuck.workspace = true
+libloading.workspace = true
+png.workspace = true
+orr-core.workspace = true
+orr-game-api.workspace = true
+orr-rhi.workspace = true
+orr-render.workspace = true
+orr-shader.workspace = true
+orr-platform.workspace = true
+orr-audio.workspace = true
+orr-ui.workspace = true

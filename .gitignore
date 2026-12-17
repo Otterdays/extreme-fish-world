@@ -1,0 +1,9 @@
+/target
+/state
+/dist
+/tools/slang
+**/*.spv
+*.pdb
+*.log
+.idea/
+.vscode/

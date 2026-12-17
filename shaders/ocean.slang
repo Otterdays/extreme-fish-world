@@ -1,0 +1,117 @@
+// ocean.slang — camera-centered radial clipmap ocean: Gerstner swell, analytic normals,
+// detail ripples, foam, SSS, sky reflection, and a Snell-window underside (DESIGN §4.6).
+
+#include "common.slang"
+
+struct OceanVSIn {
+    [[vk::location(0)]] float2 localXZ;
+};
+
+struct OceanVSOut {
+    float4 pos : SV_Position;
+    float3 worldPos : TEXCOORD0;
+};
+
+[shader("vertex")]
+OceanVSOut oceanVS(OceanVSIn vin) {
+    OceanVSOut o;
+    float2 worldXZ = frame.cameraPos.xz + vin.localXZ;
+    float r2 = dot(vin.localXZ, vin.localXZ);
+    float fade = exp(-r2 * 1.1e-7);
+    float2 grad;
+    float steep;
+    float3 disp = gerstnerEval(worldXZ, frame.ocean.w, frame.ocean.x, frame.ocean2.x, grad, steep);
+    float3 wp = float3(worldXZ.x, 0.0, worldXZ.y) + disp * fade;
+    o.worldPos = wp;
+    o.pos = mul(frame.viewProj, float4(wp, 1.0));
+    return o;
+}
+
+struct OceanFSIn {
+    float4 pos : SV_Position;
+    float3 worldPos : TEXCOORD0;
+};
+
+[shader("fragment")]
+float4 oceanFS(OceanFSIn inp) : SV_Target {
+    float3 wp = inp.worldPos;
+    float3 cam = frame.cameraPos.xyz;
+    float3 toCam = cam - wp;
+    float dist = length(toCam);
+    float3 V = toCam / max(dist, 0.0001);
+    float3 sunDir = normalize(frame.sunDir.xyz);
+    float3 sunLight = frame.sunColor.rgb * frame.sunColor.w;
+    float t = frame.ocean.w;
+    float uw = saturate(frame.misc.y);
+    float chop = frame.ocean.y;
+
+    // --- surface: Gerstner swell + animated detail ripples
+    float2 dxz = wp.xz - cam.xz;
+    float fade = exp(-dot(dxz, dxz) * 1.1e-7);
+    float2 grad;
+    float steep;
+    float3 disp = gerstnerEval(wp.xz, t, frame.ocean.x, frame.ocean2.x, grad, steep);
+    grad *= fade;
+    steep *= fade;
+    float crestHeight = disp.y * fade;
+
+    float df = exp(-dist * 0.0032) * (0.30 + 0.70 * fade);
+    float2 p1 = wp.xz * float2(0.52, 0.41) + float2(t * 0.24, t * 0.10);
+    float2 p2 = wp.xz * float2(1.35, 1.05) + float2(-t * 0.33, t * 0.27);
+    float3 n1 = vnoiseD(p1);
+    float3 n2 = vnoiseD(p2);
+    float3 n3 = vnoiseD(p2 * 2.3 + n1.yz * 1.4);
+    float2 dgrad = (n1.yz * float2(0.52, 0.41)
+                  + n2.yz * float2(1.35, 1.05) * 0.55
+                  + n3.yz * 2.3 * 0.25) * df;
+    float2 totalGrad = grad * (1.0 + chop * 0.35) + dgrad * (0.55 + 0.45 * frame.ocean2.y);
+    float3 N = normalize(float3(-totalGrad.x, 1.0, -totalGrad.y));
+
+    // --- foam along folding crests
+    float steepN = steep * 5.0;
+    float foamTex = vnoise(wp.xz * 0.9 + float2(t * 0.22, -t * 0.17));
+    float foamFine = vnoise(wp.xz * 2.9 - float2(t * 0.42, t * 0.19));
+    float crest = saturate(steepN + crestHeight * 0.22 - 0.22);
+    float foam = smoothstep(0.56, 0.96, crest + (foamTex - 0.5) * 0.58 + (foamFine - 0.5) * 0.28);
+    foam *= saturate(frame.ocean.z) * (0.35 + 0.65 * fade);
+
+    // --- above-water shading
+    float ndv = saturate(dot(N, V));
+    float fres = 0.02 + 0.98 * pow(1.0 - ndv, 5.0);
+    float3 R = reflect(-V, N);
+    R.y = abs(R.y);
+    float3 refl = skyColor(R, sunDir);
+    float3 H = normalize(sunDir + V);
+    float ndh = saturate(dot(N, H));
+    float spec = pow(ndh, 260.0) * 7.0 + pow(ndh, 36.0) * 0.32;
+    float3 deepC = float3(0.005, 0.050, 0.080);
+    float3 shallowC = float3(0.032, 0.245, 0.280);
+    float3 body = lerp(deepC, shallowC, saturate(N.y * 0.32 + 0.26 + (1.0 - fade) * 0.18));
+    float sssFacing = pow(saturate(dot(V, -sunDir) * 0.5 + 0.5), 3.0);
+    float sss = sssFacing * saturate(crestHeight * 0.8 + 0.30);
+    body += float3(0.055, 0.40, 0.33) * sss * 0.85 * saturate(frame.ocean.x);
+    float3 above = lerp(body, refl, fres) + sunLight * spec;
+    float3 foamCol = float3(0.92, 0.95, 0.92) * (0.28 + sunLight * 0.34);
+    above = lerp(above, foamCol, saturate(foam));
+
+    // Horizon haze to hide the clipmap edge.
+    float haze = 1.0 - exp(-dist * 0.000085);
+    float3 hazeCol = skyColor(normalize(float3(-V.x, 0.018, -V.z)), sunDir);
+    above = lerp(above, hazeCol, saturate(haze * 0.93));
+
+    // --- undersea underside: Snell's window and total internal reflection
+    float3 rayUp = normalize(wp - cam);
+    float cosUp = rayUp.y;
+    float win = smoothstep(0.56, 0.73, cosUp + N.x * 0.24 + N.z * 0.24);
+    float3 refrSky = skyColor(normalize(float3(rayUp.x * 1.5, 0.52, rayUp.z * 1.5)), sunDir);
+    float3 under = lerp(float3(0.010, 0.085, 0.112), refrSky * float3(0.72, 0.93, 0.99) * 0.88, win);
+    float rim = win * (1.0 - win) * 4.0;
+    under += float3(0.30, 0.68, 0.74) * rim * 0.55;
+    float shimmer = 0.5 + 0.5 * sin(totalGrad.x * 26.0 + totalGrad.y * 21.0 + t * 1.9);
+    under += float3(0.020, 0.115, 0.125) * shimmer * (1.0 - win);
+    under += sunLight * pow(saturate(dot(reflect(-sunDir, N), -rayUp)), 48.0) * win * 0.45;
+
+    float3 col = lerp(above, under, uw);
+    col = applyWater(col, wp, cam, uw);
+    return float4(col, 1.0);
+}
